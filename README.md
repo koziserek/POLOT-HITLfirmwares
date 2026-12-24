@@ -6,9 +6,21 @@ the loop"). The board runs Betaflight on its own processor; the sim sends it
 the simulated craft's gyro, accelerometer, motor speeds, battery, barometer
 and GPS in place of the board's own, and takes its motor outputs back.
 
-**This firmware is for the simulator only. A board with it cannot fly a real
-craft.** It sets up no timer, DMA or pin for the motors and sends them
-nothing. To fly the board again, flash ordinary Betaflight back onto it.
+It builds two ways:
+
+- **For the simulator only** (`betaflight_hitl_<BOARD>.hex`, the files
+  published here). It sets up no timer, DMA or pin for the motors and sends
+  them nothing, so a board with it cannot fly a real craft. It is for a
+  loose board on the desk. To fly that board again, flash ordinary
+  Betaflight back onto it.
+- **For flying and for the simulator** (`betaflight_hitl_flyable_<BOARD>.hex`,
+  built with `./build.sh --flyable`). Powered up, it is ordinary Betaflight
+  with the board's own sensors and motors, and flies the craft it is in.
+  When the sim asks over USB, it restarts into hardware in the loop, where
+  the motors are not set up at all; after its power has been cut it flies
+  again. It has run on two boards (BETAFPVG473 and HDZERO_AIO15) without
+  propellers, and **has not been flown yet**, so its files are not
+  published here until it has. [What it does and does not do](https://github.com/koziserek/POLOT#a-build-that-also-flies-experimental).
 
 Betaflight's authors have no part in this version. Please bring its faults
 to [POLOT's issues](https://github.com/koziserek/POLOT/issues), not to them.
@@ -86,9 +98,9 @@ own toolchain and board configs, and writes
 `build/betaflight_hitl_<BOARD>.hex`. A board whose flash is too small for it
 is reported and passed over.
 
-`./build.sh --flyable <BOARD>` builds an experimental variant that is
-ordinary Betaflight until the sim asks for the loop. It has not been flown,
-and no such files are published here.
+`./build.sh --flyable <BOARD>` builds the firmware that also flies, as
+`build/betaflight_hitl_flyable_<BOARD>.hex`. It has not been flown yet: try
+it without propellers first.
 
 ## Licence
 

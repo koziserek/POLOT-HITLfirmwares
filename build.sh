@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build POLOT's hardware-in-the-loop Betaflight for a flight controller.
-# Such a build is for the sim only: it never drives its motor pins and
-# cannot fly a real craft.
+# Without --flyable the build is for the sim only: it never drives its motor
+# pins and cannot fly a real craft.
 #
 #   ./build.sh [--flyable] BOARD...        e.g. ./build.sh FLYWOOF405S_AIO
 #
