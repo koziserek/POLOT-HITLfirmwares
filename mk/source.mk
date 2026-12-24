@@ -162,6 +162,7 @@ COMMON_SRC = \
             drivers/rx/rx_pwm.c \
             drivers/serial_softserial.c \
             fc/core.c \
+            fc/hitl.c \
             fc/gps_lap_timer.c \
             fc/rc.c \
             fc/rc_adjustments.c \
@@ -364,6 +365,7 @@ COMMON_SRC += \
             drivers/compass/compass_mpu925x_ak8963.c \
             drivers/compass/compass_qmc5883.c \
             drivers/compass/compass_virtual.c \
+            io/gps_virtual.c \
             drivers/max7456.c \
             drivers/vtx_rtc6705.c \
             drivers/vtx_rtc6705_soft_spi.c

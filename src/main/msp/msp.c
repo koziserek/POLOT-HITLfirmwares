@@ -78,6 +78,7 @@
 #include "fc/board_info.h"
 #include "fc/controlrate_profile.h"
 #include "fc/core.h"
+#include "fc/hitl.h"
 #include "fc/dispatch.h"
 #include "fc/rc.h"
 #include "fc/rc_adjustments.h"
@@ -304,6 +305,14 @@ RAM_CODE static void mspFcSetPassthroughCommand(sbuf_t *dst, sbuf_t *src, mspPos
         mspPassthroughMode = sbufReadU8(src);
         mspPassthroughArgument = sbufReadU8(src);
     }
+#ifdef USE_HITL
+    // No ESCs to talk to: a hardware-in-the-loop build never reaches its
+    // motor pins.
+    if (hitlMode() && mspPassthroughMode == MSP_PASSTHROUGH_ESC_4WAY) {
+        sbufWriteU8(dst, 0);
+        return;
+    }
+#endif
 
     switch (mspPassthroughMode) {
 #ifdef USE_SERIAL_PASSTHROUGH
@@ -2517,10 +2526,25 @@ RAM_CODE static void writePidfs(pidProfile_t* pidProfile, sbuf_t *dst)
 
 static mspResult_e mspFcProcessOutCommand(mspDescriptor_t srcDesc, int16_t cmdMSP, mspPacket_t *reply, mspPostProcessFnPtr *mspPostProcessFn);
 
+#ifdef USE_HITL
+static void mspHitlRestartFn(serialPort_t *serialPort)
+{
+    UNUSED(serialPort);
+    hitlRestart();
+}
+#endif
+
 RAM_CODE static mspResult_e mspFcProcessOutCommandWithArg(mspDescriptor_t srcDesc, int16_t cmdMSP, sbuf_t *src, sbuf_t *dst, mspPostProcessFnPtr *mspPostProcessFn)
 {
 
     switch (cmdMSP) {
+#ifdef USE_HITL
+    case MSP2_POLOT_HITL:
+        if (hitlProcessMsp(src, dst) && mspPostProcessFn && srcDesc == getMspSerialPortDescriptor(SERIAL_PORT_USB_VCP)) {
+            *mspPostProcessFn = mspHitlRestartFn;
+        }
+        break;
+#endif
     case MSP_BOXNAMES:
         {
             const int page = sbufBytesRemaining(src) ? sbufReadU8(src) : 0;

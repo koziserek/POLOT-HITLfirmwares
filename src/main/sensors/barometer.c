@@ -52,6 +52,7 @@
 #include "drivers/io.h"
 #include "drivers/time.h"
 
+#include "fc/hitl.h"
 #include "fc/runtime_config.h"
 
 #include "sensors/sensors.h"
@@ -200,7 +201,10 @@ static bool baroDetect(baroDev_t *baroDev, baroSensor_e baroHardwareToUse)
     UNUSED(dev);
 #endif
 
-#ifndef USE_VIRTUAL_BARO
+#if !defined(USE_VIRTUAL_BARO) || defined(USE_HITL_FLIGHT)
+#ifdef USE_HITL_FLIGHT
+    if (!hitlMode()) // the simulator's is on no bus
+#endif
     switch (barometerConfig()->baro_busType) {
 #ifdef USE_I2C
     case BUS_TYPE_I2C:
@@ -225,6 +229,8 @@ static bool baroDetect(baroDev_t *baroDev, baroSensor_e baroHardwareToUse)
     default:
         return false;
     }
+#else
+    UNUSED(dev);
 #endif // USE_VIRTUAL_BARO
 
     switch (baroHardware) {
@@ -357,7 +363,12 @@ static bool baroDetect(baroDev_t *baroDev, baroSensor_e baroHardwareToUse)
 
     case BARO_VIRTUAL:
 #ifdef USE_VIRTUAL_BARO
+#ifdef USE_HITL_FLIGHT
+        // Never found by a board that flies and has no barometer.
+        if (hitlMode() && virtualBaroDetect(baroDev)) {
+#else
         if (virtualBaroDetect(baroDev)) {
+#endif
             baroHardware = BARO_VIRTUAL;
             break;
         }
@@ -386,7 +397,9 @@ void baroInit(void)
 {
     baro.lastDataTimeUs = 0;
     baro.dataIntervalUs = 0;
-#ifndef USE_VIRTUAL_BARO
+#ifdef USE_HITL_FLIGHT
+    baroReady = baroDetect(&baro.dev, hitlMode() ? BARO_VIRTUAL : barometerConfig()->baro_hardware);
+#elif !defined(USE_VIRTUAL_BARO)
     baroReady = baroDetect(&baro.dev, barometerConfig()->baro_hardware);
 #else
     baroReady = baroDetect(&baro.dev, BARO_VIRTUAL);

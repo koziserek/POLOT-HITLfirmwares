@@ -48,6 +48,7 @@
 
 #include "config/config.h"
 #include "fc/core.h"
+#include "fc/hitl.h"
 #include "fc/rc.h"
 #include "fc/dispatch.h"
 #include "fc/rc_controls.h"
@@ -577,6 +578,14 @@ void tasksInit(void)
     setTaskEnabled(TASK_MAIN, true);
 
     setTaskEnabled(TASK_SERIAL, true);
+#ifdef USE_HITL
+    // Hardware in the loop: the simulator's frame is taken up within a
+    // quarter of a millisecond, its answer then catching the host's next
+    // poll of the USB port more often (serial_update_rate_hz goes to 2000).
+    if (hitlMode()) {
+        rescheduleTask(TASK_SERIAL, TASK_PERIOD_HZ(4000));
+    } else
+#endif
     rescheduleTask(TASK_SERIAL, TASK_PERIOD_HZ(serialConfig()->serial_update_rate_hz));
 
     const bool useBatteryVoltage = batteryConfig()->voltageMeterSource != VOLTAGE_METER_NONE;

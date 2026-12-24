@@ -25,3 +25,5 @@
 void setVirtualGPS(double latitude, double longitude, double altiutude, double velocity, double velocity3D, double course, double velNorth, double velEast, double velDown);
 void getVirtualGPS(gpsSolutionData_t *gpsSolData);
 uint32_t getVirtualGPSUpdateCount(void);
+// How good the last fix is: satellites used, and accuracy across and up, mm.
+void setVirtualGPSAccuracy(uint8_t numSat, uint32_t hAccMm, uint32_t vAccMm);

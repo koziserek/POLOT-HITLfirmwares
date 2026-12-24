@@ -56,7 +56,13 @@
 #define CDC_DATA_MAX_PACKET_SIZE       64   /* Endpoint IN & OUT Packet size */
 #define CDC_CMD_PACKET_SZE             8    /* Control Endpoint Packet size */
 
+#ifdef USE_HITL
+// Every frame (1 ms): POLOT's hardware in the loop waits for each reply, and
+// every 16th frame made it wait up to 16 ms.
+#define CDC_IN_FRAME_INTERVAL          0
+#else
 #define CDC_IN_FRAME_INTERVAL          15    /* Number of frames between IN transfers */
+#endif
 #define APP_RX_DATA_SIZE               2048  /* Total size of IN (outbound from FC) buffer:
                                                  APP_RX_DATA_SIZE*8/MAX_BAUDARATE*1000 should be > CDC_IN_FRAME_INTERVAL */
 #define APP_TX_DATA_SIZE               2048  /* total size of the OUT (inbound to FC) buffer */

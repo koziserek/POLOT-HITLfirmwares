@@ -40,6 +40,9 @@
 
 #include "fc/controlrate_profile.h"
 #include "fc/core.h"
+#ifdef USE_HITL
+#include "fc/hitl.h"
+#endif
 #include "fc/rc.h"
 #include "fc/rc_controls.h"
 #include "fc/rc_modes.h"
@@ -84,6 +87,17 @@ static inline bool autopilotStopsMotor(void)
 }
 
 static FAST_DATA_ZERO_INIT float motorMixRange;
+
+// (The simulator's propellers turn the usual way, whatever this craft's do.)
+static inline bool yawMotorsReversed(void)
+{
+#ifdef USE_HITL
+    if (hitlMode()) {
+        return false;
+    }
+#endif
+    return mixerConfig()->yaw_motors_reversed;
+}
 
 float FAST_DATA_ZERO_INIT motor[MAX_SUPPORTED_MOTORS];
 float motor_disarmed[MAX_SUPPORTED_MOTORS];
@@ -312,7 +326,7 @@ static bool applyCrashFlipModeToMotors(void)
 
     float signPitch = getRcDeflection(FD_PITCH) < 0 ? 1 : -1;
     float signRoll = getRcDeflection(FD_ROLL) < 0 ? 1 : -1;
-    float signYaw = (getRcDeflection(FD_YAW) < 0 ? 1 : -1) * (mixerConfig()->yaw_motors_reversed ? 1 : -1);
+    float signYaw = (getRcDeflection(FD_YAW) < 0 ? 1 : -1) * (yawMotorsReversed() ? 1 : -1);
 
     float stickDeflectionLength = sqrtf(sq(stickDeflectionPitchAbs) + sq(stickDeflectionRollAbs));
 
@@ -734,7 +748,7 @@ FAST_CODE_NOINLINE_CRITICAL void mixTable(timeUs_t currentTimeUs)
     float scaledAxisPidYaw =
         constrainf(pidData[FD_YAW].Sum, -yawPidSumLimit, yawPidSumLimit) / PID_MIXER_SCALING;
 
-    if (!mixerConfig()->yaw_motors_reversed) {
+    if (!yawMotorsReversed()) {
         scaledAxisPidYaw = -scaledAxisPidYaw;
     }
 

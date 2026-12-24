@@ -75,7 +75,15 @@
 
 /* Periodically, the state of the buffer "UserTxBuffer" is checked.
    The period depends on CDC_POLLING_INTERVAL */
+#ifdef USE_HITL
+// POLOT's hardware in the loop waits for each answer, one a millisecond:
+// they are sent off at once (CDC_SendNow), and this is for one that finds
+// the last still going out.
+#define CDC_POLLING_INTERVAL             1
+void CDC_SendNow(void);
+#else
 #define CDC_POLLING_INTERVAL             5 /* in ms. The max is 65 and the min is 1 */
+#endif
 
 /* Exported typef ------------------------------------------------------------*/
 /* The following structures groups all needed parameters to be configured for the

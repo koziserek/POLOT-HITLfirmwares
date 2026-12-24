@@ -37,6 +37,8 @@
 #define MSP2_CLI_SETTING                    0x3010
 #define MSP2_CLI_SETTING_INFO               0x3011
 #define MSP2_CLI_COMMAND                    0x3012
+// POLOT's hardware in the loop (fc/hitl.h), in builds with USE_HITL only.
+#define MSP2_POLOT_HITL                     0x30F0
 
 // MSP2_CLI_COMMAND response flags (byte following the u16 total-length header)
 #define MSP2_CLI_COMMAND_FLAG_TRUNCATED     (1 << 0) // output exceeded the pageable buffer

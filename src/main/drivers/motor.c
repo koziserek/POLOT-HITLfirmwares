@@ -38,6 +38,7 @@
 
 #include "drivers/time.h"
 
+#include "fc/hitl.h"
 #include "fc/rc_controls.h" // for flight3DConfig_t
 
 #include "sensors/battery.h"
@@ -78,6 +79,14 @@ void motorShutdown(void)
 
 void motorWriteAll(float *values)
 {
+#ifdef USE_HITL
+    // To the simulator only: a hardware-in-the-loop build never drives its
+    // motors.
+    if (hitlMode()) {
+        hitlMotorsWritten(values, motorDevice.count);
+        return;
+    }
+#endif
 #ifdef USE_PWM_OUTPUT
     if (motorDevice.enabled) {
 #ifdef USE_DSHOT_BITBANG
@@ -314,6 +323,14 @@ void motorDevInit(unsigned motorCount)
 
     bool success = false;
     motorDevice.count = motorCount;
+#ifdef USE_HITL
+    // Virtual: no timer, DMA or pin is ever set up for the motors.
+    if (hitlMode()) {
+        if (isMotorProtocolEnabled()) {
+            success = hitlMotorDevInit(&motorDevice, motorCount);
+        }
+    } else
+#endif
     if (isMotorProtocolEnabled()) {
         do {
 #if ENABLE_DRONECAN_ESC

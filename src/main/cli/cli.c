@@ -102,6 +102,7 @@ bool cliMode = false;
 #include "fc/board_info.h"
 #include "fc/controlrate_profile.h"
 #include "fc/core.h"
+#include "fc/hitl.h"
 #include "fc/rc.h"
 #include "fc/rc_adjustments.h"
 #include "fc/rc_controls.h"
@@ -6825,6 +6826,17 @@ static void printVersion(bool printBoardInfo)
 
 #if defined(__CONFIG_REVISION__)
     cliPrintLinef("# config rev: %s", shortConfigGitRevision);
+#endif
+#ifdef USE_HITL
+#ifdef USE_HITL_FLIGHT
+    if (!hitlMode()) {
+        cliPrintLine("# POLOT hardware in the loop on request: flying now, with its own sensors and motors");
+        if (hitlOnDesk()) {
+            cliPrintLine("# (it has been in the loop: it arms again once its power, USB and battery, has been cut)");
+        }
+    } else
+#endif
+    cliPrintLine("# POLOT hardware in the loop: flies a simulator, never its motors");
 #endif
 
     if (currentSystemConfig()->configResetReason != CONFIG_RESET_NONE) {

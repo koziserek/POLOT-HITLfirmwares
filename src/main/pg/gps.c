@@ -33,7 +33,7 @@
 PG_REGISTER_WITH_RESET_TEMPLATE(gpsConfig_t, gpsConfig, PG_GPS_CONFIG, 4);
 
 PG_RESET_TEMPLATE(gpsConfig_t, gpsConfig,
-#if defined(USE_VIRTUAL_GPS)
+#if defined(USE_VIRTUAL_GPS) && !defined(USE_HITL_FLIGHT)
     .provider = GPS_VIRTUAL,
 #else
     .provider = GPS_UBLOX,

@@ -42,6 +42,9 @@ typedef enum {
     // On SPRACING H7 firmware use this alternate location for all reset reasons interpreted by this firmware
     PERSISTENT_OBJECT_RESET_REASON,
 #endif
+#ifdef USE_HITL_FLIGHT
+    PERSISTENT_OBJECT_HITL,               // restart into hardware in the loop (fc/hitl.c)
+#endif
     PERSISTENT_OBJECT_COUNT,
 } persistentObjectId_e;
 

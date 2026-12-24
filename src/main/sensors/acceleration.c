@@ -33,6 +33,8 @@
 
 #include "config/feature.h"
 
+#include "fc/hitl.h"
+
 #include "sensors/acceleration_init.h"
 #include "sensors/boardalignment.h"
 #include "sensors/gyro.h"
@@ -133,6 +135,15 @@ void accUpdate(timeUs_t currentTimeUs)
     alignAccelerometer();
     calibrateAccelerometer();
     applyAccelerationTrims(accelerationRuntime.accelerationTrims);
+#ifdef USE_HITL
+    // The simulated craft's accelerometer in place of the board's.
+    float simulated[XYZ_AXIS_COUNT];
+    if (hitlAcc(simulated)) {
+        for (int axis = 0; axis < XYZ_AXIS_COUNT; axis++) {
+            acc.accADC.v[axis] = simulated[axis] * acc.dev.acc_1G;
+        }
+    }
+#endif
     postProcessAccelerometer();
 
 #ifdef USE_CRSF_ACCGYRO_TELEMETRY

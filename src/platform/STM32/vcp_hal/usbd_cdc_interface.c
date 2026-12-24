@@ -95,6 +95,18 @@ volatile uint32_t UserTxBufPtrOut = 0; /* Increment this pointer or roll it back
 uint32_t rxAvailable = 0;
 uint8_t* rxBuffPtr = NULL;
 
+#ifdef USE_HITL
+// What has come in, packet after packet. Without it the host may send the
+// next packet only once the last has been read, and a simulator's frame, of
+// two or three packets, takes as many runs of the serial task.
+#define HITL_RX_SIZE 2048U  // a power of two
+#define HITL_RX_PACKET 512U // the longest packet there is (high speed)
+static volatile uint8_t hitlRx[HITL_RX_SIZE];
+static volatile uint32_t hitlRxIn = 0;
+static volatile uint32_t hitlRxOut = 0;
+static volatile bool hitlRxHeld = false; // no room: the host is held off
+#endif
+
 /* TIM handler declaration */
 TIM_HandleTypeDef  TimHandle;
 
@@ -336,6 +348,19 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   */
 static int8_t CDC_Itf_Receive(uint8_t* Buf, uint32_t *Len)
 {
+#ifdef USE_HITL
+    uint32_t in = hitlRxIn;
+    for (uint32_t i = 0; i < *Len; i++) {
+        hitlRx[in++ % HITL_RX_SIZE] = Buf[i];
+    }
+    hitlRxIn = in;
+    if (HITL_RX_SIZE - (in - hitlRxOut) >= HITL_RX_PACKET) {
+        USBD_CDC_ReceivePacket(&USBD_Device);
+    } else {
+        hitlRxHeld = true;
+    }
+    return (USBD_OK);
+#endif
     rxAvailable = *Len;
     rxBuffPtr = Buf;
     if (!rxAvailable) {
@@ -432,6 +457,18 @@ static void __attribute__((unused)) Error_Handler(void)
 uint32_t CDC_Receive_DATA(uint8_t* recvBuf, uint32_t len)
 {
     uint32_t count = 0;
+#ifdef USE_HITL
+    uint32_t out = hitlRxOut;
+    while (count < len && out != hitlRxIn) {
+        recvBuf[count++] = hitlRx[out++ % HITL_RX_SIZE];
+    }
+    hitlRxOut = out;
+    if (hitlRxHeld && HITL_RX_SIZE - (hitlRxIn - out) >= HITL_RX_PACKET) {
+        hitlRxHeld = false;
+        USBD_CDC_ReceivePacket(&USBD_Device);
+    }
+    return count;
+#endif
     if ( (rxBuffPtr != NULL))
     {
         while ((rxAvailable > 0) && count < len)
@@ -449,8 +486,28 @@ uint32_t CDC_Receive_DATA(uint8_t* recvBuf, uint32_t len)
 
 uint32_t CDC_Receive_BytesAvailable(void)
 {
+#ifdef USE_HITL
+    return hitlRxIn - hitlRxOut;
+#endif
     return rxAvailable;
 }
+
+#ifdef USE_HITL
+/**
+  * @brief  CDC_SendNow
+  *         Start sending what is waiting now, rather than when the polling
+  *         timer next runs out. The timer's own interrupt does it, so that
+  *         the buffer is only ever sent from there.
+  */
+void CDC_SendNow(void)
+{
+#if defined(STM32C5)
+    LL_TIM_GenerateEvent_UPDATE(TIMusb);
+#else
+    TIMusb->EGR = TIM_EGR_UG;
+#endif
+}
+#endif
 
 uint32_t CDC_Send_FreeBytes(void)
 {

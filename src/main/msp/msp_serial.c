@@ -40,6 +40,7 @@
 #include "msp/msp.h"
 
 #include "msp_serial.h"
+#include "fc/hitl.h"
 
 #include "pg/msp.h"
 
@@ -614,6 +615,13 @@ void mspSerialProcess(mspEvaluateNonMspData_e evaluateNonMspData, mspProcessComm
             continue;
         }
 
+#ifdef USE_HITL
+        // Every complete frame waiting, not one a run: POLOT's hardware in
+        // the loop sends one a millisecond, each over two USB packets, and
+        // one a run (often finishing a frame begun the run before) fell
+        // behind. A few at most, so as not to hold up the other tasks.
+        for (int frame = 0; frame < 4; frame++) {
+#endif
         // whilst port is idle, poll incoming until portState changes or no more bytes
         while (mspPort->portState == PORT_IDLE && serialRxBytesWaiting(mspPort->port)) {
             mspPort->lastActivityMs = millis();
@@ -626,6 +634,11 @@ void mspSerialProcess(mspEvaluateNonMspData_e evaluateNonMspData, mspProcessComm
                 mspPort->portState = PORT_MSP_PACKET;
                 mspPort->packetState = MSP_HEADER_START;
             } else if ((evaluateNonMspData == MSP_EVALUATE_NON_MSP_DATA)
+#ifdef USE_HITL
+                       // A frame cut short by the simulator's side must not
+                       // be read as the CLI's '#' or the reboot character.
+                       && !hitlHeard()
+#endif
                        && !mspPortIsPeripheral(mspPort->port->identifier)) {
                 // evaluate the non-MSP data
                 if (PLATFORM_SUPPORTS_SOFTWARE_BOOTLOADER && c == serialConfig()->reboot_character) {
@@ -663,6 +676,12 @@ void mspSerialProcess(mspEvaluateNonMspData_e evaluateNonMspData, mspProcessComm
         default:
             break;
         }
+#ifdef USE_HITL
+            if (!hitlMode() || mspPort->portState != PORT_IDLE || !serialRxBytesWaiting(mspPort->port)) {
+                break;
+            }
+        }
+#endif
     }
 }
 

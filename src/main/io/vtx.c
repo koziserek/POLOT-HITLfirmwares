@@ -34,6 +34,9 @@
 #include "drivers/vtx_table.h"
 
 #include "config/config.h"
+#ifdef USE_HITL_FLIGHT
+#include "fc/hitl.h"
+#endif
 #include "fc/rc_modes.h"
 #include "fc/runtime_config.h"
 
@@ -123,6 +126,22 @@ void vtxInit(void)
     }
 }
 
+#ifdef USE_HITL_FLIGHT
+// On the desk, without the air that cools it in flight: the power level
+// called PIT, if its table has one, or else the lowest.
+static uint8_t hitlVtxPower(uint8_t set)
+{
+#ifdef USE_VTX_TABLE
+    for (int i = 1; i <= vtxTablePowerLevels; i++) {
+        if (memcmp(vtxTablePowerLabels[i], "PIT", 3) == 0) {
+            return i;
+        }
+    }
+#endif
+    return vtxTablePowerLevels > 0 ? 1 : set;
+}
+#endif
+
 STATIC_UNIT_TESTED vtxSettingsConfig_t vtxGetSettings(void)
 {
     vtxSettingsConfig_t settings = {
@@ -147,6 +166,11 @@ STATIC_UNIT_TESTED vtxSettingsConfig_t vtxGetSettings(void)
         (settings.lowPowerDisarm == VTX_LOW_POWER_DISARM_UNTIL_FIRST_ARM && !ARMING_FLAG(WAS_EVER_ARMED)))) {
         settings.power = VTX_TABLE_DEFAULT_POWER;
     }
+#ifdef USE_HITL_FLIGHT
+    if (hitlMode()) {
+        settings.power = hitlVtxPower(settings.power);
+    }
+#endif
 
     return settings;
 }

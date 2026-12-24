@@ -43,6 +43,7 @@
 #include "drivers/io.h"
 
 #include "config/config.h"
+#include "fc/hitl.h"
 #include "fc/runtime_config.h"
 
 #ifdef USE_DYN_NOTCH_FILTER
@@ -152,6 +153,13 @@ static bool isGyroSensorCalibrationComplete(const gyroSensor_t *gyroSensor)
 
 bool gyroIsCalibrationComplete(void)
 {
+#ifdef USE_HITL
+    // The simulated gyro needs none, and the board's own, shaken by a fan on
+    // the desk, may be at it again and again: it is not to keep it from arming.
+    if (hitlMode()) {
+        return true;
+    }
+#endif
     for (int i = 0; i < GYRO_COUNT; i++) {
         if (gyro.gyroEnabledBitmask & GYRO_MASK(i)) {
             if (!isGyroSensorCalibrationComplete(&gyro.gyroSensor[i])) {
@@ -441,6 +449,17 @@ FAST_CODE void gyroUpdate(void)
         gyro.gyroADC[Y] = adcSum[Y] / active;
         gyro.gyroADC[Z] = adcSum[Z] / active;
     }
+
+#ifdef USE_HITL
+    // The simulated craft's gyro in place of the board's (which still paces
+    // the loop, and is still calibrated at power-up).
+    float simulated[XYZ_AXIS_COUNT];
+    if (hitlGyro(simulated)) {
+        gyro.gyroADC[X] = simulated[X];
+        gyro.gyroADC[Y] = simulated[Y];
+        gyro.gyroADC[Z] = simulated[Z];
+    }
+#endif
 
     if (gyro.downsampleFilterEnabled) {
         // using gyro lowpass 2 filter for downsampling

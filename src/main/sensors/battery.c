@@ -54,6 +54,7 @@
 #endif
 
 #include "sensors/battery.h"
+#include "fc/hitl.h"
 
 /**
  * terminology: meter vs sensors
@@ -172,6 +173,19 @@ void batteryUpdateVoltage(timeUs_t currentTimeUs)
             break;
     }
 
+#ifdef USE_HITL
+    // The simulated battery, whatever the meter source.
+    float simVoltage, simCurrent;
+    if (hitlBattery(&simVoltage, &simCurrent)) {
+        const uint16_t centivolts = lrintf(constrainf(simVoltage, 0, 655) * 100);
+        voltageMeter.unfiltered = centivolts;
+        voltageMeter.displayFiltered = centivolts;
+#if defined(USE_BATTERY_VOLTAGE_SAG_COMPENSATION)
+        voltageMeter.sagFiltered = centivolts;
+#endif
+    }
+#endif
+
     voltageStableUpdate(&voltageMeter);
 
     DEBUG_SET(DEBUG_BATTERY, 0, voltageMeter.unfiltered);                 //!< Battery Voltage Unfiltered [unit:0.01V]
@@ -246,7 +260,13 @@ void batteryUpdatePresence(void)
         } else {
             batteryCellCount = autoDetectCellCount();
 
+#ifdef USE_HITL
+            // The simulated battery picks no PID profile: the choice is a
+            // setting, and a save would leave the real craft with it.
+            if (!ARMING_FLAG(ARMED) && !hitlMode()) {
+#else
             if (!ARMING_FLAG(ARMED)) {
+#endif
                 changePidProfileFromCellCount(batteryCellCount);
             }
         }
@@ -557,6 +577,17 @@ void batteryUpdateCurrentMeter(timeUs_t currentTimeUs)
             currentMeterReset(&currentMeter);
             break;
     }
+#ifdef USE_HITL
+    float simVoltage, simCurrent;
+    if (hitlBattery(&simVoltage, &simCurrent)) {
+        static float mAhDrawn;
+        const int32_t centiamps = lrintf(constrainf(simCurrent, 0, 2000) * 100);
+        currentMeter.amperage = centiamps;
+        currentMeter.amperageLatest = centiamps;
+        mAhDrawn += constrainf(simCurrent, 0, 2000) * 1000.0f * MAX(lastUpdateAt, 0) / 3.6e9f;
+        currentMeter.mAhDrawn = lrintf(mAhDrawn);
+    }
+#endif
 }
 
 uint8_t calculateBatteryPercentageRemaining(void)

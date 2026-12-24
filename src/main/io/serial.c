@@ -267,7 +267,12 @@ void pgResetFn_serialConfig(serialConfig_t *serialConfig)
     memset(serialConfig, 0, sizeof(serialConfig_t));
 
     serialConfig->reboot_character = 'R';
+#if defined(USE_HITL) && !defined(USE_HITL_FLIGHT)
+    // The simulator's frames come once a millisecond: answered within half.
+    serialConfig->serial_update_rate_hz = 2000;
+#else
     serialConfig->serial_update_rate_hz = 100;
+#endif
 }
 
 baudRate_e lookupBaudRateIndex(uint32_t baudRate)

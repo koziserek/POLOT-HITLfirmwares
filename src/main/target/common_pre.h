@@ -113,6 +113,22 @@
 #define USE_DSHOT
 #endif
 
+#if defined(USE_HITL_FLIGHT) && !defined(USE_HITL)
+#error "USE_HITL_FLIGHT goes with USE_HITL"
+#endif
+#ifdef USE_HITL
+// Hardware in the loop (fc/hitl.c): the simulator's barometer and GPS, in
+// place of any the board has.
+#ifndef USE_BARO
+#define USE_BARO
+#endif
+#define USE_VIRTUAL_BARO
+#ifndef USE_GPS
+#define USE_GPS
+#endif
+#define USE_VIRTUAL_GPS
+#endif
+
 #ifdef USE_DSHOT
 #define USE_DSHOT_BITBANG
 #define USE_DSHOT_TELEMETRY

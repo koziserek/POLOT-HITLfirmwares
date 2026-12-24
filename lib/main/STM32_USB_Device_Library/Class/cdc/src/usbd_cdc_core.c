@@ -719,6 +719,28 @@ uint8_t  usbd_cdc_SOF (void *pdev)
   * @param  pdev: instance
   * @retval None
   */
+#ifdef USE_HITL
+/**
+  * @brief  usbd_cdc_SendNow
+  *         Start sending what is waiting now, rather than on the next start
+  *         of frame: POLOT's hardware in the loop waits for each answer.
+  *         From thread context: the USB interrupt, which sends too, is held
+  *         off meanwhile.
+  */
+void usbd_cdc_SendNow(void *pdev)
+{
+#ifdef USE_USB_OTG_HS
+  NVIC_DisableIRQ(OTG_HS_IRQn);
+  Handle_USBAsynchXfer(pdev);
+  NVIC_EnableIRQ(OTG_HS_IRQn);
+#else
+  NVIC_DisableIRQ(OTG_FS_IRQn);
+  Handle_USBAsynchXfer(pdev);
+  NVIC_EnableIRQ(OTG_FS_IRQn);
+#endif
+}
+#endif
+
 static void Handle_USBAsynchXfer (void *pdev)
 {
     uint16_t USB_Tx_length;

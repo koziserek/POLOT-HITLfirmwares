@@ -58,6 +58,13 @@ void setVirtualGPS(double latitude, double longitude, double altiutude, double s
     __atomic_store_n(&updateCount, next, __ATOMIC_RELEASE);
 }
 
+void setVirtualGPSAccuracy(uint8_t numSat, uint32_t hAccMm, uint32_t vAccMm)
+{
+    gpsVirtualData.numSat = numSat;
+    gpsVirtualData.acc.hAcc = hAccMm;
+    gpsVirtualData.acc.vAcc = vAccMm;
+}
+
 void getVirtualGPS(gpsSolutionData_t *gpsSolData)
 {
     *gpsSolData = gpsVirtualData;

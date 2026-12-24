@@ -207,11 +207,25 @@ static uint32_t usbTxBytesFree(const serialPort_t *instance)
     return CDC_Send_FreeBytes();
 }
 
+#if defined(USE_HITL) && defined(STM32F4)
+void usbd_cdc_SendNow(void *pdev);
+#endif
+
 static void usbVcpEndWrite(serialPort_t *instance)
 {
     vcpPort_t *port = container_of(instance, vcpPort_t, port);
     port->buffering = false;
     usbVcpFlush(port);
+#ifdef USE_HITL
+    // A whole reply is in: off at once, not at the next frame.
+    if (usbIsConnected() && usbIsConfigured()) {
+#ifdef STM32F4
+        usbd_cdc_SendNow(&USB_OTG_dev);
+#else
+        CDC_SendNow();
+#endif
+    }
+#endif
 }
 
 static const struct serialPortVTable usbVTable[] = {

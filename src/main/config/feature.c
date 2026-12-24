@@ -25,6 +25,9 @@
 #include "platform.h"
 
 #include "config/feature.h"
+#ifdef USE_HITL_FLIGHT
+#include "fc/hitl.h"
+#endif
 #include "pg/pg.h"
 #include "pg/pg_ids.h"
 
@@ -123,6 +126,12 @@ static void featureClear(const uint32_t mask, uint32_t *features)
 // feature is available.
 bool featureIsEnabled(const uint32_t mask)
 {
+#ifdef USE_HITL_FLIGHT
+    // The simulator's GPS, on a craft that has none; its settings stay so.
+    if (hitlMode() && (mask & FEATURE_GPS)) {
+        return true;
+    }
+#endif
     return runtimeFeatureMask & mask;
 }
 

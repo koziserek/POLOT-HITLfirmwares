@@ -45,6 +45,7 @@
 #include "drivers/timer.h"
 
 #include "drivers/dshot_command.h"
+#include "fc/hitl.h"
 #include "drivers/nvic.h"
 
 
@@ -267,8 +268,14 @@ FAST_CODE_NOINLINE void updateDshotTelemetry(void)
         return;
     }
 
+#ifdef USE_HITL
+    // The simulated motors' speeds, every time.
+    const bool simulated = hitlHeard();
+#else
+    const bool simulated = false;
+#endif
     // Only process telemetry in case it hasn´t been processed yet
-    if (dshotTelemetryState.rawValueState != DSHOT_RAW_VALUE_STATE_NOT_PROCESSED) {
+    if (!simulated && dshotTelemetryState.rawValueState != DSHOT_RAW_VALUE_STATE_NOT_PROCESSED) {
         return;
     }
 
@@ -281,7 +288,17 @@ FAST_CODE_NOINLINE void updateDshotTelemetry(void)
         dshotTelemetryType_t type;
         uint32_t value;
 
-        dshot_decode_telemetry_value(k, &value, &type);
+#ifdef USE_HITL
+        if (simulated) {
+            type = DSHOT_TELEMETRY_TYPE_eRPM;
+            if (!hitlErpm(k, &value)) {
+                value = DSHOT_TELEMETRY_INVALID;
+            }
+        } else
+#endif
+        {
+            dshot_decode_telemetry_value(k, &value, &type);
+        }
 
         if (value != DSHOT_TELEMETRY_INVALID) {
             dshotUpdateTelemetryData(k, type, value);

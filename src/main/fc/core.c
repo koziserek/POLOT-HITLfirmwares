@@ -53,6 +53,7 @@
 #include "drivers/transponder_ir.h"
 
 #include "fc/controlrate_profile.h"
+#include "fc/hitl.h"
 #include "fc/rc.h"
 #include "fc/rc_adjustments.h"
 #include "fc/rc_controls.h"
@@ -301,6 +302,12 @@ void resetArmingDisabled(void)
 #ifdef USE_ACC
 static bool accNeedsCalibration(void)
 {
+#ifdef USE_HITL
+    if (hitlHeard()) {
+        // The simulated accelerometer needs none.
+        return false;
+    }
+#endif
     if (sensors(SENSOR_ACC)) {
 
         // Check to see if the ACC has already been calibrated
@@ -356,6 +363,12 @@ static bool accNeedsCalibration(void)
 
 void updateArmingStatus(void)
 {
+#ifdef USE_HITL
+    // The simulator gone quiet: the board would fly on its own gyro.
+    if (hitlMode() && ARMING_FLAG(ARMED) && !hitlHeard()) {
+        disarm(DISARM_REASON_FAILSAFE);
+    }
+#endif
 
     if (ARMING_FLAG(ARMED)) {
         LED0_ON;
@@ -505,6 +518,23 @@ if (crashFlipModeActive) {
             setArmingDisabled(ARMING_DISABLED_DSHOT_TELEM);
         } else {
             unsetArmingDisabled(ARMING_DISABLED_DSHOT_TELEM);
+        }
+#endif
+
+#ifdef USE_HITL
+#ifdef USE_HITL_FLIGHT
+        if (hitlOnDesk()) {
+            // Never unset: only cutting the power ends it.
+            setArmingDisabled(ARMING_DISABLED_REBOOT_REQUIRED);
+        }
+#endif
+        // Nothing to fly without the simulator's sensors, or while it holds.
+        if (hitlMode()) {
+            if (!hitlActive()) {
+                setArmingDisabled(ARMING_DISABLED_NO_GYRO);
+            } else {
+                unsetArmingDisabled(ARMING_DISABLED_NO_GYRO);
+            }
         }
 #endif
 
@@ -1595,6 +1625,12 @@ FAST_CODE void taskFiltering(timeUs_t currentTimeUs)
 // Function for loop trigger
 FAST_CODE void taskMainPidLoop(timeUs_t currentTimeUs)
 {
+#ifdef USE_HITL
+    // The simulator paused: nothing is to build up meanwhile.
+    if (hitlHeld()) {
+        pidResetIterm();
+    }
+#endif
 
 #if ENABLE_SIMULATOR_GYROPID_SYNC
     if (lockMainPID() != 0) return;

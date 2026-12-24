@@ -89,6 +89,7 @@
 #include "fc/board_info.h"
 #include "fc/dispatch.h"
 #include "fc/gps_lap_timer.h"
+#include "fc/hitl.h"
 #include "fc/init.h"
 #include "fc/rc_controls.h"
 #include "fc/runtime_config.h"
@@ -298,6 +299,10 @@ static void sdCardAndFSInit(void)
 
 void initPhase1(void)
 {
+#ifdef USE_HITL
+    // Before anything that depends on it: fly, or hardware in the loop.
+    hitlBoot();
+#endif
     // Initialize task data as soon as possible. Has to be done before tasksInit(),
     // and any init code that may try to modify task behaviour before tasksInit().
     tasksInitData();

@@ -58,6 +58,7 @@
 #include "config/config.h"
 
 #include "fc/gps_lap_timer.h"
+#include "fc/hitl.h"
 #include "fc/runtime_config.h"
 
 #include "flight/gps_rescue.h"
@@ -417,6 +418,18 @@ uint8_t gnssGetMinSats(void)
 #endif
 }
 
+// The simulator's GPS in hardware in the loop (fc/hitl.c), whatever the
+// settings say, which are left as they are.
+static uint8_t gpsProvider(void)
+{
+#ifdef USE_HITL
+    if (hitlMode()) {
+        return GPS_VIRTUAL;
+    }
+#endif
+    return gpsConfig()->provider;
+}
+
 void gpsInit(void)
 {
     gpsDataIntervalSeconds = 0.1f;
@@ -439,7 +452,7 @@ void gpsInit(void)
 
     // MSP / virtual / DroneCAN providers don't own a serial port — the
     // frame source is another subsystem feeding gpsSol through updateXxxGPS().
-    if (GPS_PROVIDER_REQUIRES_NO_SERIAL_PORT(gpsConfig()->provider)) {
+    if (GPS_PROVIDER_REQUIRES_NO_SERIAL_PORT(gpsProvider())) {
         gpsSetState(GPS_STATE_INITIALIZED);
         return;
     }
@@ -466,7 +479,7 @@ void gpsInit(void)
     portOptions_e options = SERIAL_NOT_INVERTED;
 
 #if defined(GPS_NMEA_TX_ONLY)
-    if (gpsConfig()->provider == GPS_NMEA) {
+    if (gpsProvider() == GPS_NMEA) {
         mode &= ~MODE_TX;
     }
 #endif
@@ -1309,7 +1322,7 @@ static void gpsConfigureHardware(void)
         return;
     }
 
-    switch (gpsConfig()->provider) {
+    switch (gpsProvider()) {
     case GPS_NMEA:
 #ifdef USE_GPS_NMEA
         gpsConfigureNmea();
@@ -1514,7 +1527,7 @@ void gpsUpdate(timeUs_t currentTimeUs)
     uint32_t rxBytesWaiting = 0;
     gpsData.now = millis();
 
-    switch (gpsConfig()->provider) {
+    switch (gpsProvider()) {
 #ifdef USE_GPS_UBLOX
     case GPS_UBLOX:
     {
@@ -1629,7 +1642,7 @@ void gpsUpdate(timeUs_t currentTimeUs)
 
     case GPS_STATE_RECEIVING_DATA:
 #ifdef USE_GPS_UBLOX
-        if (gpsConfig()->provider == GPS_UBLOX || gpsConfig()->provider == GPS_NMEA) {      // TODO  Send ublox message to nmea GPS?
+        if (gpsProvider() == GPS_UBLOX || gpsProvider() == GPS_NMEA) {      // TODO  Send ublox message to nmea GPS?
             if (gpsConfig()->autoConfig == GPS_AUTOCONFIG_ON) {
                 // when we are connected up, and get a 3D fix, enable the 'flight' fix model
                 if (gpsPort && !gpsData.ubloxUsingFlightModel && STATE(GPS_FIX)) {
@@ -1723,7 +1736,7 @@ static ubloxVersion_e ubloxParseVersion(const uint32_t version)
 
 bool gpsNewFrame(uint8_t c)
 {
-    switch (gpsConfig()->provider) {
+    switch (gpsProvider()) {
     case GPS_NMEA:          // NMEA
 #ifdef USE_GPS_NMEA
         return gpsNewFrameNMEA(c);
@@ -3033,7 +3046,7 @@ void GPS_reset_home_position(void)
 
 #ifdef USE_GPS_UBLOX
     // disable Sat Info requests on arming
-    if (gpsConfig()->provider == GPS_UBLOX) {
+    if (gpsProvider() == GPS_UBLOX) {
         setSatInfoMessageRate(0);
     }
 #endif
